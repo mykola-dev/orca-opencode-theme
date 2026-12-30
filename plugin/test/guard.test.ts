@@ -1,98 +1,153 @@
 import assert from 'node:assert/strict'
-import { chmod, mkdtemp, open, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { open, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { applyToPages, findRendererDir, removeFromPages } from '../src/guard.mjs'
-import { applyBlock, buildBlock } from '../src/patch.mjs'
+import { readIntegritySwitch, readPageRecords } from '../src/asar.mjs'
+import { applyToPages, findInstall, pause, readPause, removeFromPages } from '../src/guard.mjs'
+import { buildBlock, composePage } from '../src/patch.mjs'
+import { INTEGRITY_ON, exeWith, hashOf, served, withInstall } from './fake-install.mjs'
 import { page } from './sample-page.mjs'
 
 const block = buildBlock('a { color: red }')
+const patched = (text: string) => composePage(text, block).page
+const both = () => ({ 'index.html': page(), 'web-index.html': page({ title: 'Web' }) })
 
-async function renderer(files: Record<string, string>, run: (dir: string, read: (name: string) => Promise<string>) => Promise<void>) {
-  const dir = await mkdtemp(join(tmpdir(), 'opencode-theme-'))
-  try {
-    for (const [name, text] of Object.entries(files)) {
-      await writeFile(join(dir, name), text, 'latin1')
-    }
-    await run(dir, (name) => readFile(join(dir, name), 'latin1'))
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
-}
+test('version 1 broke Orca: a longer page is served without its root element; this one is not', () =>
+  withInstall({ 'index.html': page() }, async ({ install, write }) => {
+    const longer = page().replace('</head>', `<style>${'x'.repeat(2600)}</style></head>`)
+    await write('index.html', longer)
+    assert.ok(longer.includes('<div id="root">'))
+    assert.ok(!(await served(install, 'index.html')).includes('<div id="root">'))
 
-test('patches both chat pages once, leaves other pages alone, and undoes to the original', () =>
-  renderer({ 'index.html': page(), 'web-index.html': page({ title: 'Web' }), 'popout.html': page() }, async (dir, read) => {
-    assert.deepEqual(await applyToPages(dir, block), { state: 'ok', changed: true })
-    assert.equal(await read('index.html'), applyBlock(page(), block).page)
+    await write('index.html', page())
+    assert.equal((await applyToPages(install, block)).state, 'ok')
+    const seen = await served(install, 'index.html')
+    assert.ok(seen.includes('opencode-theme:end') && seen.includes('<div id="root">') && seen.endsWith('</html>\n'))
+  }))
+
+test('patches both chat pages once, leaves others alone, and undoes to the original bytes', () =>
+  withInstall({ ...both(), 'popout.html': page() }, async ({ install, read, list }) => {
+    assert.deepEqual(await applyToPages(install, block), { state: 'ok', changed: true })
+    assert.equal(await read('index.html'), patched(page()))
     assert.equal(await read('popout.html'), page())
-    assert.deepEqual(await applyToPages(dir, block), { state: 'ok', changed: false })
-    assert.deepEqual(await removeFromPages(dir), { state: 'ok', changed: true })
+    assert.deepEqual(await applyToPages(install, block), { state: 'ok', changed: false })
+    assert.deepEqual(await removeFromPages(install), { state: 'ok', changed: true })
     assert.equal(await read('index.html'), page())
     assert.equal(await read('web-index.html'), page({ title: 'Web' }))
-    assert.deepEqual((await readdir(dir)).sort(), ['index.html', 'popout.html', 'web-index.html'])
+    assert.deepEqual(await removeFromPages(install), { state: 'ok', changed: false })
+    assert.deepEqual(await list(), ['index.html', 'popout.html', 'web-index.html'])
   }))
 
-test('page replaced by an update: the block comes back on the new page', () =>
-  renderer({ 'index.html': page() }, async (dir, read) => {
-    await applyToPages(dir, block)
-    const updated = page({ build: 'NewBuild1' })
-    await writeFile(join(dir, 'index.html'), updated)
-    assert.deepEqual(await applyToPages(dir, block), { state: 'ok', changed: true })
-    assert.equal(await read('index.html'), applyBlock(updated, block).page)
+test('a new block replaces the old one and starts from the original', () =>
+  withInstall(both(), async ({ install, read }) => {
+    await applyToPages(install, buildBlock('a { color: blue }'))
+    assert.deepEqual(await applyToPages(install, block), { state: 'ok', changed: true })
+    assert.equal(await read('index.html'), patched(page()))
   }))
 
-test('one unexpected page: no page changes', () =>
-  renderer({ 'index.html': page(), 'web-index.html': '<html>new shape</html>' }, async (dir, read) => {
-    const result = await applyToPages(dir, block)
-    assert.equal(result.state, 'unexpected')
-    assert.match(result.detail, /^web-index\.html: /)
+test('update: new pages are patched, and the old originals are gone', () =>
+  withInstall(both(), async ({ install, read, update }) => {
+    await applyToPages(install, block)
+    await update({ 'index.html': page({ build: 'NewBuild1', hints: 55 }), 'web-index.html': page({ title: 'Web 2' }) })
+    assert.deepEqual(await applyToPages(install, block), { state: 'ok', changed: true })
+    assert.equal(await read('index.html'), patched(page({ build: 'NewBuild1', hints: 55 })))
+    assert.equal((await readdir(install.store)).filter((name) => name.includes(hashOf(page()))).length, 0)
+    await removeFromPages(install)
+    assert.equal(await read('index.html'), page({ build: 'NewBuild1', hints: 55 }))
+  }))
+
+test('never brings an old page back over a newer Orca', () =>
+  withInstall({ 'index.html': page() }, async ({ install, read, write, update }) => {
+    await applyToPages(install, block)
+    const old = await read('index.html')
+    await update({ 'index.html': page({ build: 'NewBuild1' }) })
+    // Only app.asar moved on: the page still holds our old edit.
+    await write('index.html', old)
+    assert.equal((await removeFromPages(install)).state, 'failed')
+    assert.equal((await applyToPages(install, block)).state, 'unexpected')
+    assert.equal(await read('index.html'), old)
+  }))
+
+test('refuses, and changes nothing, when anything is not as Orca shipped it', async () => {
+  const cases: [string, (kit: any) => Promise<unknown>, object?][] = [
+    ['page edited by something else', ({ write }) => write('web-index.html', page({ title: 'Mine' }))],
+    ['page of another size', ({ write }) => write('index.html', `${page()} `)],
+    ['page missing', ({ install }) => rm(join(install.renderer, 'web-index.html'))],
+    ['new layout', ({ update }) => update({ 'index.html': '<html>new shape</html>' })],
+    ['no recorded hash', ({ update }) => update(both(), { integrity: false })],
+    ['app.asar unreadable', ({ install }) => writeFile(install.asar, 'junk')],
+    ['app.asar missing', ({ install }) => rm(install.asar)],
+    ['integrity checks on', async () => {}, { fuses: INTEGRITY_ON }],
+    ['integrity switch not found', ({ install }) => writeFile(install.exe, 'no switches here')]
+  ]
+  for (const [name, change, options] of cases) {
+    await withInstall(both(), async (kit) => {
+      await change(kit)
+      const before = await kit.read('index.html')
+      const result = await applyToPages(kit.install, block)
+      assert.notEqual(result.state, 'ok', name)
+      assert.equal(await kit.read('index.html'), before, name)
+    }, options)
+  }
+})
+
+test('no page changes when the originals cannot be saved', () =>
+  withInstall(both(), async ({ install, read }) => {
+    const blocked = { ...install, home: join(install.asar, 'not-a-folder'), store: join(install.asar, 'not-a-folder', 'x') }
+    assert.equal((await applyToPages(blocked, block)).state, 'failed')
     assert.equal(await read('index.html'), page())
   }))
 
-test('missing index.html, missing folder', () =>
-  renderer({}, async (dir) => {
-    assert.equal((await applyToPages(dir, block)).state, 'unexpected')
-    assert.equal((await applyToPages(join(dir, 'gone'), block)).state, 'failed')
+test('a damaged saved original is never used', () =>
+  withInstall({ 'index.html': page() }, async ({ install, read }) => {
+    await applyToPages(install, block)
+    await writeFile(join(install.store, `index.html.${hashOf(page())}.original`), 'damaged')
+    assert.equal((await removeFromPages(install)).state, 'failed')
+    assert.equal(await read('index.html'), patched(page()))
   }))
 
 test('a leftover temp file from a crash is cleaned up', () =>
-  renderer({ 'index.html': page(), 'index.html.opencode-theme.tmp': 'half' }, async (dir) => {
-    await applyToPages(dir, block)
-    assert.deepEqual(await readdir(dir), ['index.html'])
-  }))
-
-test('a page that cannot be written stays whole and is reported', { skip: process.platform !== 'win32' }, () =>
-  renderer({ 'index.html': page() }, async (dir, read) => {
-    // Windows refuses to rename over a read-only file.
-    await chmod(join(dir, 'index.html'), 0o444)
-    const result = await applyToPages(dir, block)
-    await chmod(join(dir, 'index.html'), 0o666)
-    if (result.state === 'ok') {
-      assert.equal(await read('index.html'), applyBlock(page(), block).page)
-    } else {
-      assert.equal(result.state, 'failed')
-      assert.equal(await read('index.html'), page())
-    }
-    assert.deepEqual(await readdir(dir), ['index.html'])
+  withInstall({ 'index.html': page() }, async ({ install, write, list }) => {
+    await write('index.html.opencode-theme.tmp', 'half')
+    await applyToPages(install, block)
+    assert.deepEqual(await list(), ['index.html'])
   }))
 
 test('a page being read during the swap', () =>
-  renderer({ 'index.html': page() }, async (dir, read) => {
-    const reader = await open(join(dir, 'index.html'), 'r')
-    const swapped = applyToPages(dir, block)
+  withInstall({ 'index.html': page() }, async ({ install, read }) => {
+    const reader = await open(join(install.renderer, 'index.html'), 'r')
+    const swapped = applyToPages(install, block)
     setTimeout(() => void reader.close(), 120)
     assert.deepEqual(await swapped, { state: 'ok', changed: true })
-    assert.equal(await read('index.html'), applyBlock(page(), block).page)
+    assert.equal(await read('index.html'), patched(page()))
   }))
 
-test('finds the install only inside an Orca plugin worker', () => {
-  const execPath = join('C:', 'Orca', 'resources', 'runtime', 'bun-aot', 'orca-runtime.exe')
-  const env = { ORCA_APP_RESOURCES_PATH: join('C:', 'Orca', 'resources') }
-  const expected = join('C:', 'Orca', 'resources', 'app.asar.unpacked', 'out', 'renderer')
-  assert.equal(findRendererDir({ argv: [execPath, '--orca-internal-child', 'plugin-host-entry'], env, execPath }), expected)
-  const forked = { argv: ['x', 'C:\\Orca\\resources\\app.asar.unpacked\\out\\main\\plugin-host-entry.js'], env: {}, execPath: join('C:', 'Orca', 'Orca.exe') }
-  assert.equal(findRendererDir(forked), expected)
-  assert.equal(findRendererDir({ argv: ['node', 'main.test.ts'], env, execPath }), null)
-  assert.equal(findRendererDir(), null)
+test('reads sizes and the integrity switch, also across a read boundary', () =>
+  withInstall(both(), async ({ install }) => {
+    const records = await readPageRecords(install.asar, ['index.html', 'gone.html'])
+    assert.deepEqual(records.get('index.html'), { size: page().length, hash: hashOf(page()) })
+    assert.equal(records.get('gone.html'), null)
+    assert.equal(await readIntegritySwitch(install.exe), 'off')
+    await writeFile(install.exe, Buffer.concat([Buffer.alloc(4 * 1024 * 1024 - 5000 - 10), exeWith(INTEGRITY_ON)]))
+    assert.equal(await readIntegritySwitch(install.exe), 'on')
+  }))
+
+test('a pause is remembered', () =>
+  withInstall(both(), async ({ install }) => {
+    assert.equal(await readPause(install), null)
+    await pause(install, 'failed-start')
+    assert.equal(await readPause(install), 'failed-start')
+  }))
+
+test('finds the install only inside an Orca plugin worker on Windows', () => {
+  const env = { ORCA_APP_RESOURCES_PATH: join('C:', 'Orca', 'resources'), LOCALAPPDATA: join('C:', 'Local') }
+  const argv = ['orca-runtime.exe', '--orca-internal-child', 'plugin-host-entry']
+  assert.equal(findInstall({ argv, env, platform: 'win32' })?.renderer, join('C:', 'Orca', 'resources', 'app.asar.unpacked', 'out', 'renderer'))
+  // Without the bundled runtime Orca.exe runs the entry file itself and names no resources.
+  const own = ['C:\\Orca\\Orca.exe', 'C:\\Orca\\resources\\app.asar.unpacked\\out\\main\\plugin-host-entry.js']
+  assert.equal(findInstall({ argv: own, env: { LOCALAPPDATA: 'C:\\Local' }, platform: 'win32' })?.asar, join('C:\\Orca\\resources', 'app.asar'))
+  assert.equal(findInstall({ argv, env, platform: 'darwin' }), null)
+  assert.equal(findInstall({ argv, env: {}, platform: 'win32' }), null)
+  assert.equal(findInstall({ argv: ['node', 'main.test.ts'], env, platform: 'win32' }), null)
+  assert.equal(findInstall(), null)
 })

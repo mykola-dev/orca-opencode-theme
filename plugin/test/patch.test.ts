@@ -1,38 +1,32 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { applyBlock, buildBlock, removeBlock } from '../src/patch.mjs'
+import { buildBlock, composePage, hasBlock } from '../src/patch.mjs'
 import { page } from './sample-page.mjs'
 
 const block = buildBlock('a { color: red }')
+const shippedCss = readFileSync(new URL('../styles/opencode-chat.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+const withoutHints = (text: string) => text.replace(/[ \t]*<link rel="modulepreload"[^>]*>\r?\n/g, '')
+const withoutBlock = (text: string) => text.replace(/<!-- opencode-theme:begin[\s\S]*<!-- opencode-theme:end -->/, '')
 
-test('fresh page: adds one block before </head> and keeps every other byte', () => {
-  const original = page({ title: 'Orca \xff\x80' })
-  const result = applyBlock(original, block)
-  assert.equal(result.changed, true)
-  assert.equal(result.page.replace(block.text, ''), original)
-  assert.ok(result.page.includes(`${block.text}</head>`))
+test('the page keeps its exact length and loses nothing but preload hints', () => {
+  for (const original of [page({ title: 'Orca \xff\x80' }), page().replaceAll('\n', '\r\n')]) {
+    const { page: next, dropped } = composePage(original, buildBlock(shippedCss))
+    assert.equal(next.length, original.length)
+    assert.ok(dropped > 0 && hasBlock(next))
+    assert.equal(withoutBlock(withoutHints(next)), withoutHints(original))
+  }
 })
 
-test('CRLF pages keep their line endings', () => {
-  const original = page().replaceAll('\n', '\r\n')
-  assert.equal(removeBlock(applyBlock(original, block).page).page, original)
+test('takes no more hints than it needs, from the end of the list', () => {
+  const { page: next, dropped } = composePage(page(), block)
+  assert.equal(next.match(/modulepreload/g)?.length, 40 - (dropped ?? 0))
+  assert.ok(next.includes('chunk-0-') && !next.includes('chunk-39-'))
+  assert.ok((dropped ?? 99) <= 3)
 })
 
-test('already patched page: nothing to change', () => {
-  const once = applyBlock(page(), block).page
-  assert.deepEqual(applyBlock(once, block), { page: once, changed: false })
-})
-
-test('older block: replaced, not stacked', () => {
-  const old = applyBlock(page(), buildBlock('a { color: blue }')).page
-  assert.equal(applyBlock(old, block).page, applyBlock(page(), block).page)
-})
-
-test('undo returns the exact original, and is harmless on a clean page', () => {
-  const original = page()
-  assert.equal(removeBlock(applyBlock(original, block).page).page, original)
-  assert.deepEqual(removeBlock(original), { page: original, changed: false })
+test('refuses a page without room for the colors', () => {
+  assert.match(composePage(page({ hints: 1 }), buildBlock(shippedCss)).error ?? '', /no room/)
 })
 
 test('unexpected layouts are refused', () => {
@@ -45,39 +39,21 @@ test('unexpected layouts are refused', () => {
     'no stylesheet': page().replace('rel="stylesheet"', 'rel="preload"'),
     '</head> in a comment': page().replace('</head>', '<!-- </head> -->'),
     empty: '',
-    truncated: page().slice(0, 200)
+    truncated: page().slice(0, 200),
+    'already edited': composePage(page(), block).page ?? ''
   }
   for (const [name, text] of Object.entries(cases)) {
-    assert.ok(applyBlock(text, block).error, name)
-  }
-})
-
-test('damaged markers are refused by both apply and undo', () => {
-  const patched = applyBlock(page(), block).page
-  const cases = {
-    'end lost': patched.replace('<!-- opencode-theme:end -->', ''),
-    'begin lost': patched.replace(/<!-- opencode-theme:begin \w+ -->/, ''),
-    doubled: patched.replace('</head>', `${block.text}</head>`),
-    'begin edited': patched.replace(/begin \w+/, 'begin nope')
-  }
-  for (const [name, text] of Object.entries(cases)) {
-    assert.ok(applyBlock(text, block).error, name)
-    assert.ok(removeBlock(text).error, name)
+    assert.ok(composePage(text, block).error, name)
   }
 })
 
 test('security policy: accepts one that allows inline styles, refuses one that does not', () => {
-  const withPolicy = (policy: string) => page({ policy })
+  const problem = (policy: string) => composePage(page({ policy }), block).error
   for (const policy of ["img-src 'self'", "default-src 'self'; style-src 'self' 'unsafe-inline'"]) {
-    assert.equal(applyBlock(withPolicy(policy), block).error, undefined, policy)
+    assert.equal(problem(policy), undefined, policy)
   }
-  for (const policy of [
-    "default-src 'self'",
-    "style-src 'self'",
-    "style-src 'unsafe-inline' 'nonce-abc'",
-    "style-src 'unsafe-inline'; style-src-elem 'self'"
-  ]) {
-    assert.match(applyBlock(withPolicy(policy), block).error ?? '', /security policy/, policy)
+  for (const policy of ["default-src 'self'", "style-src 'self'", "style-src 'unsafe-inline' 'nonce-abc'", "style-src 'unsafe-inline'; style-src-elem 'self'"]) {
+    assert.match(problem(policy) ?? '', /security policy/, policy)
   }
 })
 
@@ -88,8 +64,7 @@ test('a stylesheet that could break out of the block is refused', () => {
 })
 
 test('the shipped stylesheet builds, and its reload rule names its own version', () => {
-  const css = readFileSync(new URL('../styles/opencode-chat.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
-  const shipped = buildBlock(css)
+  const shipped = buildBlock(shippedCss)
   assert.ok(shipped.text.includes(`[opencode-colors ${shipped.ref}]`))
-  assert.ok(!shipped.text.includes('__REF__'))
+  assert.ok(!/__REF__|\/\*/.test(shipped.text))
 })

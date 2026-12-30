@@ -1,5 +1,5 @@
 /** A page shaped like Orca 1.4.321's index.html. */
-export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 'D_j2bpTi' } = {}) => `<!doctype html>
+export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 'D_j2bpTi', hints = 40 } = {}) => `<!doctype html>
 <html class="native-shell">
   <head>
     <meta charset="UTF-8" />
@@ -10,7 +10,7 @@ export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 
     <title>${title}</title>
     <!-- CSP is relaxed during development -->
     <script type="module" crossorigin src="./assets/index-${build}.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/client-${build}.css">
+${Array.from({ length: hints }, (_, i) => `    <link rel="modulepreload" crossorigin href="./assets/chunk-${i}-${build}.js">\n`).join('')}    <link rel="stylesheet" crossorigin href="./assets/client-${build}.css">
   </head>
 
   <body>

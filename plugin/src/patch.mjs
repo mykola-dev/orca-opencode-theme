@@ -2,8 +2,11 @@
 import { createHash } from 'node:crypto'
 
 const NAME = 'opencode-theme'
-const BEGIN = new RegExp(`<!-- ${NAME}:begin ([0-9a-f]{8}) -->`, 'g')
+const BEGIN = `<!-- ${NAME}:begin`
 const END = `<!-- ${NAME}:end -->`
+const HINT = /[ \t]*<link rel="modulepreload"[^<>]*>\r?\n/g
+
+export const sha256 = (page) => createHash('sha256').update(page, 'latin1').digest('hex')
 
 /** The block for a stylesheet, and the short hash that names this exact version. */
 export function buildBlock(css) {
@@ -12,32 +15,21 @@ export function buildBlock(css) {
     throw new Error('the stylesheet must be plain ASCII and hold no HTML')
   }
   const ref = createHash('sha256').update(css).digest('hex').slice(0, 8)
-  const text = [
-    `<!-- ${NAME}:begin ${ref} -->`,
-    '<style>',
-    css.replaceAll('__REF__', ref).trim(),
-    '</style>',
-    END
-  ].join('\n')
-  return { ref, text }
+  // Every byte here costs a preload hint, so comments and layout go.
+  const small = css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?([{};]) ?/g, '$1')
+    .replaceAll(';}', '}')
+    .replaceAll('__REF__', ref)
+    .trim()
+  return { ref, begin: `${BEGIN} ${ref} -->`, text: `<style>${small}</style>` }
 }
+
+/** Whether a page carries our markers, whole or damaged. */
+export const hasBlock = (page) => page.includes(`${NAME}:`)
 
 const count = (text, part) => text.split(part).length - 1
-
-/** Splits a page around our block. `block` is null for a page without one. */
-function split(page) {
-  const begins = [...page.matchAll(BEGIN)]
-  const ends = count(page, END)
-  if (begins.length === 0 && ends === 0 && !page.includes(`${NAME}:`)) {
-    return { original: page, block: null }
-  }
-  const from = begins[0]?.index ?? -1
-  const to = page.indexOf(END)
-  if (begins.length !== 1 || ends !== 1 || count(page, `${NAME}:`) !== 2 || to < from) {
-    return { error: 'its OpenCode markers are damaged' }
-  }
-  return { original: page.slice(0, from) + page.slice(to + END.length), block: page.slice(from, to + END.length) }
-}
 
 function inlineStylesBlocked(head) {
   for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
@@ -84,23 +76,41 @@ function layoutProblem(page) {
   return inlineStylesBlocked(head) ? 'its security policy blocks inline styles' : null
 }
 
-/** `{ page, changed }`, or `{ error }` when the page must be left alone. */
-export function applyBlock(page, block) {
-  const parts = split(page)
-  if (parts.error) {
-    return { error: parts.error }
-  }
-  const error = layoutProblem(parts.original)
+/** What Orca needs from a page, in order: its app script and its stylesheets. */
+const essentials = (page) => page.match(/<script\b[^>]*>|<link rel="stylesheet"[^>]*>/g) ?? []
+
+/**
+ * The original page with our block in its head and exactly as long as before: Electron cuts a page
+ * at the length app.asar records. Room comes from the last `modulepreload` hints. They only tell the
+ * browser early about files the app script imports anyway. `{ page, dropped }` or `{ error }`.
+ */
+export function composePage(original, block) {
+  const error = hasBlock(original) ? 'it already holds OpenCode markers' : layoutProblem(original)
   if (error) {
     return { error }
   }
-  const at = parts.original.indexOf('</head>')
-  const next = parts.original.slice(0, at) + block.text + parts.original.slice(at)
-  return { page: next, changed: next !== page }
-}
-
-/** The page as Orca shipped it. Checks only the markers, so undo still works on a changed layout. */
-export function removeBlock(page) {
-  const parts = split(page)
-  return parts.error ? { error: parts.error } : { page: parts.original, changed: parts.block !== null }
+  const need = block.begin.length + block.text.length + END.length
+  const headEnd = original.indexOf('</head>')
+  const hints = [...original.slice(0, headEnd).matchAll(HINT)]
+  let freed = 0
+  let keep = hints.length
+  while (freed < need && keep > 0) {
+    freed += hints[--keep][0].length
+  }
+  if (freed < need) {
+    return { error: 'it has no room for the colors' }
+  }
+  let head = original.slice(0, headEnd)
+  for (const hint of hints.slice(keep).reverse()) {
+    head = head.slice(0, hint.index) + head.slice(hint.index + hint[0].length)
+  }
+  const page = head + block.begin + block.text + ' '.repeat(freed - need) + END + original.slice(headEnd)
+  if (
+    page.length !== original.length ||
+    layoutProblem(page) ||
+    essentials(page).join() !== essentials(original).join()
+  ) {
+    return { error: 'the edited page would not match the original' }
+  }
+  return { page, dropped: hints.length - keep }
 }

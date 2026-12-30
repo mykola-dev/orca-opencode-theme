@@ -12,36 +12,46 @@ Orca themes can set the app and terminal colors, and in chat only the bold and i
 
 An Orca update replaces those pages. The plugin runs a small background worker that checks them each time it starts, and puts the block back if it is gone.
 
-- The block sits between `<!-- opencode-theme:begin … -->` and `<!-- opencode-theme:end -->`. Everything outside it stays byte for byte as Orca shipped it.
-- Each page is replaced in one step, so Orca never sees a half-written file.
-- If a page does not look as expected, no page is changed, and the status bar shows **OpenCode colors off**. Hover over it for the reason.
+- **Same length.** Orca serves a page only up to the size recorded in its `app.asar`, so a longer page loses its end and the window stays black. The edited page is always exactly the recorded size. To make room, the last preload hints are left out (17 of 85 in `index.html` for Orca 1.4.321). They only tell the browser what to fetch early; startup time did not change measurably.
+- **Checked before writing.** The page must still be the one this Orca shipped, by its hash in `app.asar`, and the result must keep the root element, scripts and stylesheets. Otherwise no page is changed, and the status bar shows **OpenCode colors off**. The same happens if Orca ever starts to enforce its file hashes.
+- **Originals kept.** Before the first change, the original pages and the recovery file are saved in `%LOCALAPPDATA%\orca-opencode-theme`. Each original is tied to its page version, and an older one is never put into a newer Orca.
+- **Safeguard.** If a window with the edited page does not come up, the originals return and the status bar shows **OpenCode colors paused**. The next start is unedited.
 - The colors apply only while this theme paints the chat. With another theme, or with chat set to match the terminal, the block does nothing.
 
 ## Install
 
-1. In Orca, open **Settings → Plugins → Add plugin → From a folder…**.
-2. Enter the path of the `plugin` folder in this repository (not the repository itself) and press **Install**.
-3. Review the access and enable the plugin.
-4. On the plugin's page, under **Use now**, pick the app theme and the terminal theme.
-5. When the status bar shows **Reload for OpenCode colors**, press `Ctrl+Shift+R`.
+1. In Orca, open **Plugins → Add plugin → From a folder…**.
+2. Enter the path of the `plugin` folder in this repository (not the repository itself) and press **Install**. Confirm that you trust the folder.
+3. Press **Enable plugin**. Orca switches to the app and terminal themes and offers **Switch back**. If you installed from the command line, choose the theme yourself on the plugin's page.
+4. When the status bar shows **Reload for OpenCode colors**, press `Ctrl+Shift+R`.
 
-Orca copies the folder when it installs it. After changing files here, install it again.
+Orca copies the folder when it installs it. After changing files here, install it again. App and terminal colors change at once; chat colors need `Ctrl+Shift+R`.
 
 ## After an Orca update
 
-The first window will probably open before the worker has restored the block. Chat then has the plain theme colors, and the status bar shows **Reload for OpenCode colors**. Press `Ctrl+Shift+R` once. The message is hidden in windows that already have the colors.
+The first window opens before the worker has restored the block. Chat then has the plain theme colors, and the status bar shows **Reload for OpenCode colors**. Press `Ctrl+Shift+R` once. The message is hidden in windows that already have the colors.
 
 ## Undo
 
-1. On the plugin's page, turn off **Markdown colors in chat**, or run **OpenCode Theme: Remove chat colors from Orca** from the command palette. This restores Orca's original pages.
-2. Press `Ctrl+Shift+R`.
-3. Choose another theme and remove the plugin.
+Any one of these restores Orca's original pages:
 
-If the plugin is removed without step 1, the block stays in the pages, does nothing without the theme, and disappears with the next Orca update.
+- turn off **Markdown colors in chat** on the plugin's page;
+- run **OpenCode Theme: Remove chat colors from Orca** from the command palette;
+- disable or remove the plugin.
+
+Then press `Ctrl+Shift+R`. If you disable the plugin within five seconds of starting Orca, the pages may keep the block; it does nothing without the theme.
+
+## If Orca does not open
+
+1. Close Orca.
+2. Press `Win+R`, enter `%LOCALAPPDATA%\orca-opencode-theme` and double-click **Restore Orca.cmd**.
+3. Open Orca.
+
+The file works without Orca. It restores the original pages and keeps the plugin from editing them until you click **OpenCode colors paused** in the status bar. If it reports a problem, install Orca again over the top; that replaces the pages and keeps your data.
 
 ## Access
 
-The plugin asks Orca only for its own settings. Its worker is an ordinary program running under your account, which is why Orca shows a full access warning. It reads and writes the two pages above and makes no network requests.
+The plugin asks Orca only for its own settings. Its worker is an ordinary program running under your account, which is why Orca shows a full access warning. It edits only the two pages above. It reads `app.asar`, `Orca.exe` and Orca's local log, keeps its files in `%LOCALAPPDATA%\orca-opencode-theme`, and makes no network requests.
 
 ## Limits
 
@@ -55,7 +65,6 @@ The plugin asks Orca only for its own settings. Its worker is an ordinary progra
 orca plugin validate plugin
 orca plugin check plugin
 orca plugin test plugin
-node dev/real-runtime-check.mjs
 ```
 
-The last command runs the worker in a temporary copy of the installed Orca's own runtime and pages. It only reads the installation.
+The tests use throwaway copies of an Orca folder and never touch an installed one.
