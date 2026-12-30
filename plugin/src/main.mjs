@@ -10,6 +10,7 @@ const POLL_MS = 1000
 const BOOT_LIMIT_MS = 45_000
 /** Orca writes no goodbye when it is closed this soon, and nobody removes a plugin this soon. */
 const EARLY_QUIT_MS = 5000
+const LAUNCH_WAIT_MS = 1500
 
 /** What the status item shows for a guard result. */
 export function statusFor(result, wanted, ref) {
@@ -81,7 +82,8 @@ export default function activate(orca, options = {}) {
     connected = () => process.connected,
     pollMs = POLL_MS,
     bootLimitMs = BOOT_LIMIT_MS,
-    earlyQuitMs = EARLY_QUIT_MS
+    earlyQuitMs = EARLY_QUIT_MS,
+    launchWaitMs = LAUNCH_WAIT_MS
   } = options
   const workerStarted = Date.now()
   const readLog = userData ? createBootLog(userData) : async () => []
@@ -162,6 +164,16 @@ export default function activate(orca, options = {}) {
     await show(done ? { visible: false } : statusFor(dropPending && result.state === 'ok' ? { ...result, changed: true } : result, wanted, block.ref))
   }
 
+  /** Orca writes its log in batches, so its launch can take a moment to appear. */
+  async function findLaunch() {
+    for (const until = Date.now() + launchWaitMs; ; await sleep(100)) {
+      const launched = launchTime(await readLog(), orcaPid)
+      if (launched !== null || Date.now() >= until) {
+        return launched
+      }
+    }
+  }
+
   /** Before anything else: a start that never got its window must not be followed by another. */
   async function begin() {
     if (install) {
@@ -169,9 +181,11 @@ export default function activate(orca, options = {}) {
         await setWatch(null)
         await giveUp()
       } else {
-        const launched = launchTime(await readLog(), orcaPid) ?? workerStarted - 5000
+        // Without its launch in the log, Orca has been open for long and its window is up: then only
+        // a window that logs a failure counts as blank.
+        const launched = await findLaunch()
         // Unpatched pages need no proof; sync() starts its own watch if it edits them.
-        await setWatch({ since: launched, expectLoad: true })
+        await setWatch({ since: launched ?? workerStarted, expectLoad: launched !== null })
       }
     }
     await sync()

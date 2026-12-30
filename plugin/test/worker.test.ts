@@ -30,7 +30,7 @@ async function orca(run: (kit: any) => Promise<void>, pages: Record<string, stri
     const start = async (window: string[], more = {}) => {
       await log('main_process_lifecycle_started', { mainProcessPid: PID })
       for (const name of window) await log(name)
-      const options = { install: kit.install, userData: kit.root, orcaPid: PID, connected: () => true, pollMs: 20, bootLimitMs: 600, earlyQuitMs: 0, ...more }
+      const options = { install: kit.install, userData: kit.root, orcaPid: PID, connected: () => true, pollMs: 20, bootLimitMs: 600, earlyQuitMs: 0, launchWaitMs: 100, ...more }
       const worker = await mountWorker({ default: (api: never) => activate(api, options), deactivate }, { host: mockHost() })
       const status = () => worker.host.callsOf('statusBar.update').at(-1) as Record<string, any>
       await until(() => status() !== undefined, 'a status')
@@ -165,6 +165,18 @@ test('closing Orca right after it opened keeps the colors, though Orca logs no g
     await brief.worker.deactivate()
     assert.ok((await index()).includes('opencode-theme:begin'))
     assert.equal(await readPause(install), null)
+  }))
+
+test('a worker that starts in a long-open Orca does not take its window for a blank one', () =>
+  orca(async ({ start, index, install }) => {
+    await (await start(GOOD)).quit()
+    // Its launch has left the log: no entry names this process.
+    const late = await start([], { orcaPid: PID + 1 })
+    await late.text(RELOAD)
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    assert.ok((await index()).includes('opencode-theme:begin'))
+    assert.equal(await readPause(install), null)
+    await late.quit()
   }))
 
 test('after a manual recovery the guard waits for a click', () =>
