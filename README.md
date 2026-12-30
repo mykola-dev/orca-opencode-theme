@@ -1,46 +1,56 @@
-# Orca OpenCode theme
+# OpenCode theme for Orca
 
-An [Orca](https://github.com/stablyai/orca) plugin that gives Orca the look of OpenCode's default dark theme: the app, the terminal palette, and chat Markdown in one text size with OpenCode's colors.
+An unofficial plugin that gives [Orca](https://github.com/stablyai/orca) the look of [OpenCode](https://github.com/anomalyco/opencode)'s default dark theme: the app, the terminal, the code editor and the Markdown in agent chats. Chat text also gets one size throughout, as in a terminal.
 
-![A sample reply in the OpenCode colors](screenshots/chat-sample.png)
+![An agent reply in Orca with OpenCode's colors](screenshots/chat-sample.png)
 
-Built for and checked against Orca 1.4.321 on Windows.
+Tested with Orca 1.4.321 on Windows 10. The chat colors work only on Windows.
 
-## How it works
+> [!WARNING]
+> Orca has no theme setting for most chat Markdown, so the plugin edits two of Orca's own page files and runs with your full user rights. It keeps the originals and can put them back. See [Access](#access) and [If Orca does not open](#if-orca-does-not-open).
 
-Orca themes can set the app and terminal colors, and in chat only the bold and inline code colors. Headings, italics, quotes, list markers, rules, link text and text sizes have no theme setting, so the plugin adds one small `<style>` block to the two Orca pages that show chat, `index.html` and `web-index.html`.
+## Colors
 
-An Orca update replaces those pages. The plugin runs a small background worker that checks them each time it starts, and puts the block back if it is gone.
+| Chat element | Color |
+| --- | --- |
+| Headings | `#9d7cd8` |
+| Bold | `#f5a742` |
+| Italic, quotes | `#e5c07b` |
+| Inline code | `#7fd88f` |
+| Links, list numbers | `#56b6c2` |
+| List bullets | `#fab283` |
+| Rules | `#808080` |
 
-- **Same length.** Orca serves a page only up to the size recorded in its `app.asar`, so a longer page loses its end and the window stays black. The edited page is always exactly the recorded size. To make room, the last preload hints are left out (21 of 89 in `index.html` for Orca 1.4.321). They only tell the browser what to fetch early; startup time did not change measurably.
-- **Checked before writing.** The page must still be the one this Orca shipped, by its hash in `app.asar`, and the result must keep the root element, scripts and stylesheets. Otherwise no page is changed, and the status bar shows **OpenCode colors off**. The same happens if Orca ever starts to enforce its file hashes.
-- **Originals kept.** Before the first change, the original pages and the recovery file are saved in `%LOCALAPPDATA%\orca-opencode-theme`. Each original is tied to its page version, and an older one is never put into a newer Orca.
-- **Safeguard.** If a window with the edited page does not come up, the originals return and the status bar shows **OpenCode colors paused**. The next start is unedited.
-- **One text size.** Headings, inline code, tables and code blocks in messages, and Markdown in the message box, use the chat's text size from Orca's settings. Orca's separate chat code size has no effect there. Labels and cards keep their sizes.
-- Colors and sizes apply only while this theme paints the chat. With another theme, or with chat set to match the terminal, the block does nothing.
+The app background is `#0a0a0a`, panels are `#141414`, text is `#eeeeee` and the accent is `#fab283`. Headings, inline code, tables and code blocks use the chat's text size from Orca's settings.
 
 ## Install
 
-1. In Orca, open **Plugins → Add plugin → From a folder…**.
-2. Enter the path of the `plugin` folder in this repository (not the repository itself) and press **Install**. Confirm that you trust the folder.
-3. Press **Enable plugin**. Orca switches to the app and terminal themes and offers **Switch back**. If you installed from the command line, choose the theme yourself on the plugin's page.
-4. When the status bar shows **Reload for OpenCode colors**, press `Ctrl+Shift+R`.
+1. Clone or download this repository.
+2. In Orca, open **Plugins → Add plugin → From a folder…**.
+3. Enter the path of the `plugin` folder inside the repository, not of the repository itself. Press **Install**, then confirm that you trust the folder.
+4. Press **Enable plugin**. Orca switches to the OpenCode app and terminal themes. To choose them yourself later, use **Use now** on the plugin's page.
+5. In **Settings → Appearance**, in the chat options, make sure **Match terminal interface** is off. While it is on, chat takes its look from the terminal and the chat colors do not apply.
+6. When the status bar shows **Reload for OpenCode colors**, press `Ctrl+Shift+R`.
 
-Orca copies the folder when it installs it. After changing files here, install it again. App and terminal colors change at once; chat colors need `Ctrl+Shift+R`.
+## Update the plugin
+
+Orca works from its own copy of the folder. After pulling a new version, repeat steps 2 and 3, then press `Ctrl+Shift+R`.
 
 ## After an Orca update
 
-The first window opens before the worker has restored the block. Chat then has the plain theme colors, and the status bar shows **Reload for OpenCode colors**. Press `Ctrl+Shift+R` once. The message is hidden in windows that already have the colors.
+An update replaces the edited pages. The plugin puts its colors back when Orca starts, but the first window has usually opened by then. When the status bar shows **Reload for OpenCode colors**, press `Ctrl+Shift+R` once.
+
+If the new pages are not what the plugin expects, it leaves them alone and shows **OpenCode colors off**. Orca works normally, and the plugin needs an update.
 
 ## Undo
 
-Any one of these restores Orca's original pages:
+Do any one of these, then press `Ctrl+Shift+R`:
 
-- turn off **Markdown colors in chat** on the plugin's page;
-- run **OpenCode Theme: Remove chat colors from Orca** from the command palette;
-- disable or remove the plugin.
+- On the plugin's page, turn off **Markdown colors in chat**.
+- Run **OpenCode Theme: Remove chat colors from Orca** from the command palette.
+- Disable or remove the plugin.
 
-Then press `Ctrl+Shift+R`. If you disable the plugin within five seconds of starting Orca, the pages may keep the block; it does nothing without the theme.
+Each restores Orca's original pages. The first two keep the app and terminal themes.
 
 ## If Orca does not open
 
@@ -48,24 +58,66 @@ Then press `Ctrl+Shift+R`. If you disable the plugin within five seconds of star
 2. Press `Win+R`, enter `%LOCALAPPDATA%\orca-opencode-theme` and double-click **Restore Orca.cmd**.
 3. Open Orca.
 
-The file works without Orca. It restores the original pages and keeps the plugin from editing them until you click **OpenCode colors paused** in the status bar. If it reports a problem, install Orca again over the top; that replaces the pages and keeps your data.
+The file does not need Orca or the plugin. It restores the original pages and stops the plugin from editing them again until you click **OpenCode colors paused** in the status bar. If it reports a problem, install Orca again over the top; that replaces its pages.
+
+There is an automatic safeguard too. If a window with the edited page stays blank, the plugin restores the originals and pauses itself.
+
+## How it works
+
+The app and terminal colors are ordinary Orca themes. For the rest, a small background worker adds one marked `<style>` block to `index.html` and `web-index.html`, the two Orca pages that show chat.
+
+**The page must keep its size.** Orca's archive, `app.asar`, records the size of each page, and Electron serves only that many bytes. A longer page loses its end, including the element the app is drawn in, and the window stays black. The plugin therefore makes room for its block by leaving out some `modulepreload` hints, 21 of 89 in `index.html`. They only tell the browser what to fetch early. In our measurements the window was ready about 10–15 ms later.
+
+**Before it writes**, the worker checks that:
+
+- each page is the one this Orca version shipped, by its hash in `app.asar`, or that page with the plugin's own block;
+- the result has exactly the recorded size and still holds the root element, scripts and stylesheets;
+- Orca does not enforce its file hashes, because an edited page would then be refused;
+- the originals and the recovery file are saved in `%LOCALAPPDATA%\orca-opencode-theme`.
+
+A saved original belongs to one page version and is never put into another.
 
 ## Access
 
-The plugin asks Orca only for its own settings. Its worker is an ordinary program running under your account, which is why Orca shows a full access warning. It edits only the two pages above. It reads `app.asar`, `Orca.exe` and Orca's local log, keeps its files in `%LOCALAPPDATA%\orca-opencode-theme`, and makes no network requests.
+Orca shows a full access warning for this plugin, and it is accurate: the worker is an ordinary program with your user rights. What it does with them:
 
-## Limits
+- edits `index.html` and `web-index.html` in Orca's install folder;
+- reads `app.asar`, `Orca.exe` and Orca's local log;
+- keeps the originals, its state and the recovery file in `%LOCALAPPDATA%\orca-opencode-theme`;
+- reads and changes its own plugin settings.
 
-- Chat code blocks keep Orca's own syntax colors. The OpenCode syntax colors apply in Orca's code editor.
-- Bare URLs in chat use the link text color, `#56b6c2`. CSS cannot tell them from named links. `#fab283` is the link color in the rest of the app.
-- Secondary text is `#8f8f8f` instead of OpenCode's `#808080`, which is too dim on Orca's raised surfaces.
+It makes no network requests.
+
+## Known limits
+
+- Chat code blocks keep Orca's own syntax colors. OpenCode's syntax colors apply in Orca's code editor.
+- Orca's separate chat code size has no effect on messages while the theme is active.
+- Bare URLs in chat have the same color as named links.
+- Secondary text is `#8f8f8f` instead of OpenCode's `#808080`, which is hard to read on Orca's panels.
+- If you close Orca within a second or two of a reload, the next start needs one more `Ctrl+Shift+R`.
+- If you disable the plugin within five seconds of starting Orca, the block can stay in the pages. It does nothing without the theme, and **Restore Orca.cmd** removes it.
+- Not tested: an update by Orca's own installer (it was simulated by replacing the files), and the look of chat in a paired browser.
 
 ## Development
 
+The [Orca CLI](https://github.com/stablyai/orca) runs the tests. They use throwaway folders and never touch an installed Orca.
+
 ```sh
 orca plugin validate plugin
-orca plugin check plugin
 orca plugin test plugin
 ```
 
-The tests use throwaway copies of an Orca folder and never touch an installed one.
+To change a color:
+
+1. Edit the right file:
+   - `plugin/styles/opencode-chat.css` for chat Markdown;
+   - `plugin/themes/opencode.json` for the app, the code editor, and bold and inline code in chat;
+   - `plugin/terminal-themes/opencode.json` for the terminal.
+2. Run the two commands above.
+3. Install the folder again as in [Update the plugin](#update-the-plugin). App colors change at once; chat colors need `Ctrl+Shift+R`.
+
+The stylesheet recognizes the active theme by its bold and inline code colors. If you change `--chat-bold-foreground` or `--chat-inline-code-foreground` in the theme, change the same values everywhere in the stylesheet.
+
+## Credits
+
+The palette comes from [OpenCode](https://github.com/anomalyco/opencode), which is released under the MIT license. This project is not affiliated with or endorsed by OpenCode or Orca.
