@@ -1,0 +1,20 @@
+/** A page shaped like Orca 1.4.321's index.html. */
+export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 'D_j2bpTi' } = {}) => `<!doctype html>
+<html class="native-shell">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="${policy}"
+    />
+    <title>${title}</title>
+    <!-- CSP is relaxed during development -->
+    <script type="module" crossorigin src="./assets/index-${build}.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/client-${build}.css">
+  </head>
+
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+`

@@ -1,0 +1,43 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "opencode-theme",
+  "name": "OpenCode Theme",
+  "version": "1.0.0",
+  "description": "OpenCode's default dark theme for Orca: app, terminal, code and chat Markdown colors. Adds one marked style block to Orca's own page files and restores it after an Orca update.",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.248" },
+  "pluginApi": 1,
+  "main": "src/main.mjs",
+  "contributes": {
+    "themes": [{ "id": "opencode", "title": "OpenCode", "path": "themes/opencode.json" }],
+    "terminalThemes": [
+      { "id": "opencode", "title": "OpenCode", "path": "terminal-themes/opencode.json" }
+    ],
+    "settings": [
+      {
+        "key": "chatColors",
+        "title": "Markdown colors in chat",
+        "description": "Adds a marked style block to Orca's page files and puts it back after Orca updates. Turn off to remove it. Reload the window to see the change.",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "commands": [
+      { "id": "check", "title": "OpenCode Theme: Check chat colors" },
+      { "id": "remove", "title": "OpenCode Theme: Remove chat colors from Orca" },
+      { "id": "restore", "title": "OpenCode Theme: Add chat colors to Orca" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "guard",
+        "text": "OpenCode colors",
+        "icon": "info",
+        "tone": "neutral",
+        "tooltip": "OpenCode Theme is checking Orca's pages",
+        "command": "check"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "settings:own" }]
+}

@@ -1,0 +1,72 @@
+/* OpenCode chat colors. ASCII only: the page files are edited byte for byte. */
+
+/* Orca lifts the chat canvas 5% and dims body text to 88%. OpenCode does neither. The text rule
+   matches Orca's default chat contrast only, so a contrast the person chose still wins. */
+:root.dark[data-plugin-app-theme][style*="--chat-bold-foreground: #f5a742"][style*="--chat-inline-code-foreground: #7fd88f"] {
+  --chat-canvas-mix: 0%;
+}
+:root.dark[data-plugin-app-theme][style*="--chat-bold-foreground: #f5a742"][style*="--chat-inline-code-foreground: #7fd88f"]
+  .native-chat-appearance[style*="--chat-foreground-mix: 88%"] {
+  --chat-foreground-mix: 100% !important;
+  --chat-strong-mix: 100% !important;
+}
+
+/* True only while this theme paints the chat: another theme, light mode, or a chat set to match
+   the terminal changes these two tokens. The doubled class outranks Orca's own rules, whose
+   stylesheets load after this one; :where() adds no weight and leaves out faint rows, code blocks
+   and diagrams. */
+@container style(--chat-bold-foreground: #f5a742) and style(--chat-inline-code-foreground: #7fd88f) {
+  .native-chat-markdown.native-chat-markdown:where(:not([data-native-chat-message-tone="faint"] *)) {
+    & :is(h1, h2, h3, h4, h5, h6, [role="heading"]):where(:not(pre *, svg *)) {
+      color: #9d7cd8;
+    }
+    & :is(strong, b):where(:not(pre *, svg *)) {
+      color: #f5a742;
+    }
+    & :is(em, i):where(:not(pre *, svg *, .katex *)) {
+      color: #e5c07b;
+    }
+    & blockquote {
+      color: #e5c07b;
+      border-color: #e5c07b;
+    }
+    & ul > li::marker {
+      color: #fab283;
+    }
+    & ol > li::marker {
+      color: #56b6c2;
+    }
+    & hr {
+      border-color: #808080;
+    }
+    & a {
+      color: #56b6c2;
+    }
+    & a :is(code, strong, b, em, i, del, span) {
+      color: inherit;
+    }
+  }
+
+  /* The message box draws Markdown as you type. */
+  .nc-md-h1.nc-md-h1, .nc-md-h2.nc-md-h2, .nc-md-h3.nc-md-h3 {
+    color: #9d7cd8;
+  }
+  .nc-md-em.nc-md-em, .nc-md-quote.nc-md-quote {
+    color: #e5c07b;
+  }
+  .nc-md-quote.nc-md-quote {
+    border-color: #e5c07b;
+  }
+  .nc-md-bullet.nc-md-bullet:not(.nc-md-revealed)::after {
+    color: #fab283;
+  }
+  .nc-md-rule.nc-md-rule:not(.nc-md-revealed)::after {
+    border-color: #808080;
+  }
+}
+
+/* The plugin's status item asks for a reload until a window has loaded this exact block. */
+[data-orca-status-bar] [aria-label*="OpenCode Theme is checking"],
+[data-orca-status-bar] [aria-label*="[opencode-colors __REF__]"] {
+  display: none;
+}
