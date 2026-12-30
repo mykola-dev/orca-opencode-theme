@@ -47,7 +47,21 @@
     }
   }
 
+  /* One text size, as in a terminal. text-sm marks message text, so labels and cards keep theirs.
+     The heading line height is Orca's tight one, which would now squeeze a wrapped heading. */
+  .native-chat-markdown.native-chat-markdown.text-sm:where(:not([data-native-chat-message-tone="faint"] *)) {
+    & :is(h1, h2, h3, h4, h5, h6, table, pre, code):where(:not(svg *)) {
+      font-size: inherit;
+    }
+    & :is(h1, h2, h3, h4, h5, h6):where(:not(svg *)) {
+      line-height: inherit;
+    }
+  }
+
   /* The message box draws Markdown as you type. */
+  :is(.nc-md-h1, .nc-md-h2, .nc-md-h3, .nc-md-code, .nc-md-code-line):not(.nc-md-hidden) {
+    font-size: inherit;
+  }
   .nc-md-h1.nc-md-h1, .nc-md-h2.nc-md-h2, .nc-md-h3.nc-md-h3 {
     color: #9d7cd8;
   }

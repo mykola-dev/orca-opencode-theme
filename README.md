@@ -1,6 +1,6 @@
 # Orca OpenCode theme
 
-An [Orca](https://github.com/stablyai/orca) plugin that gives Orca the look of OpenCode's default dark theme: the app, the terminal palette, and the Markdown colors in agent chat replies.
+An [Orca](https://github.com/stablyai/orca) plugin that gives Orca the look of OpenCode's default dark theme: the app, the terminal palette, and chat Markdown in one text size with OpenCode's colors.
 
 ![A sample reply in the OpenCode colors](screenshots/chat-sample.png)
 
@@ -8,15 +8,16 @@ Built for and checked against Orca 1.4.321 on Windows.
 
 ## How it works
 
-Orca themes can set the app and terminal colors, and in chat only the bold and inline code colors. Headings, italics, quotes, list markers, rules and link text have no theme setting, so the plugin adds one small `<style>` block to the two Orca pages that show chat, `index.html` and `web-index.html`.
+Orca themes can set the app and terminal colors, and in chat only the bold and inline code colors. Headings, italics, quotes, list markers, rules, link text and text sizes have no theme setting, so the plugin adds one small `<style>` block to the two Orca pages that show chat, `index.html` and `web-index.html`.
 
 An Orca update replaces those pages. The plugin runs a small background worker that checks them each time it starts, and puts the block back if it is gone.
 
-- **Same length.** Orca serves a page only up to the size recorded in its `app.asar`, so a longer page loses its end and the window stays black. The edited page is always exactly the recorded size. To make room, the last preload hints are left out (17 of 85 in `index.html` for Orca 1.4.321). They only tell the browser what to fetch early; startup time did not change measurably.
+- **Same length.** Orca serves a page only up to the size recorded in its `app.asar`, so a longer page loses its end and the window stays black. The edited page is always exactly the recorded size. To make room, the last preload hints are left out (21 of 89 in `index.html` for Orca 1.4.321). They only tell the browser what to fetch early; startup time did not change measurably.
 - **Checked before writing.** The page must still be the one this Orca shipped, by its hash in `app.asar`, and the result must keep the root element, scripts and stylesheets. Otherwise no page is changed, and the status bar shows **OpenCode colors off**. The same happens if Orca ever starts to enforce its file hashes.
 - **Originals kept.** Before the first change, the original pages and the recovery file are saved in `%LOCALAPPDATA%\orca-opencode-theme`. Each original is tied to its page version, and an older one is never put into a newer Orca.
 - **Safeguard.** If a window with the edited page does not come up, the originals return and the status bar shows **OpenCode colors paused**. The next start is unedited.
-- The colors apply only while this theme paints the chat. With another theme, or with chat set to match the terminal, the block does nothing.
+- **One text size.** Headings, inline code, tables and code blocks in messages, and Markdown in the message box, use the chat's text size from Orca's settings. Orca's separate chat code size has no effect there. Labels and cards keep their sizes.
+- Colors and sizes apply only while this theme paints the chat. With another theme, or with chat set to match the terminal, the block does nothing.
 
 ## Install
 

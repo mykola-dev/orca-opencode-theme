@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "opencode-theme",
   "name": "OpenCode Theme",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "OpenCode's default dark theme for Orca: app, terminal, code and chat Markdown colors. Adds one marked style block to Orca's own page files, puts it back after an Orca update and can undo it.",
   "license": "MIT",
   "engines": { "orca": ">=1.4.248" },
