@@ -48,12 +48,12 @@ test('a new block replaces the old one and starts from the original', () =>
 test('update: new pages are patched, and the old originals are gone', () =>
   withInstall(both(), async ({ install, read, update }) => {
     await applyToPages(install, block)
-    await update({ 'index.html': page({ build: 'NewBuild1', hints: 55 }), 'web-index.html': page({ title: 'Web 2' }) })
+    await update({ 'index.html': page({ build: 'NewBuild1', hints: 120 }), 'web-index.html': page({ title: 'Web 2' }) })
     assert.deepEqual(await applyToPages(install, block), { state: 'ok', changed: true })
-    assert.equal(await read('index.html'), patched(page({ build: 'NewBuild1', hints: 55 })))
+    assert.equal(await read('index.html'), patched(page({ build: 'NewBuild1', hints: 120 })))
     assert.equal((await readdir(install.store)).filter((name) => name.includes(hashOf(page()))).length, 0)
     await removeFromPages(install)
-    assert.equal(await read('index.html'), page({ build: 'NewBuild1', hints: 55 }))
+    assert.equal(await read('index.html'), page({ build: 'NewBuild1', hints: 120 }))
   }))
 
 test('never brings an old page back over a newer Orca', () =>

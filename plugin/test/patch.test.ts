@@ -20,8 +20,8 @@ test('the page keeps its exact length and loses nothing but preload hints', () =
 
 test('takes no more hints than it needs, from the end of the list', () => {
   const { page: next, dropped } = composePage(page(), block)
-  assert.equal(next.match(/modulepreload/g)?.length, 40 - (dropped ?? 0))
-  assert.ok(next.includes('chunk-0-') && !next.includes('chunk-39-'))
+  assert.equal(next.match(/modulepreload/g)?.length, 107 - (dropped ?? 0))
+  assert.ok(next.includes('chunk-0-') && !next.includes('chunk-106-'))
   assert.ok((dropped ?? 99) <= 3)
 })
 

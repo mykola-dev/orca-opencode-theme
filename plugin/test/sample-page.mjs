@@ -1,5 +1,5 @@
-/** A page shaped like Orca 1.4.321's index.html. */
-export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 'D_j2bpTi', hints = 40 } = {}) => `<!doctype html>
+/** A page shaped like Orca 1.4.326's index.html. */
+export const page = ({ title = 'Orca', policy = "img-src 'self' data:", build = 'D_j2bpTi', hints = 107 } = {}) => `<!doctype html>
 <html class="native-shell">
   <head>
     <meta charset="UTF-8" />

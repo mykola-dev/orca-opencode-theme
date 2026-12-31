@@ -1,4 +1,4 @@
-/* OpenCode chat colors. ASCII only: the page files are edited byte for byte. */
+/* OpenCode's look for chat. ASCII only: the page files are edited byte for byte. */
 
 /* Orca lifts the chat canvas 5% and dims body text to 88%. OpenCode does neither. The text rule
    matches Orca's default chat contrast only, so a contrast the person chose still wins. */
@@ -19,6 +19,11 @@
   .native-chat-markdown.native-chat-markdown:where(:not([data-native-chat-message-tone="faint"] *)) {
     & :is(h1, h2, h3, h4, h5, h6, [role="heading"]):where(:not(pre *, svg *)) {
       color: #9d7cd8;
+      font-weight: 700;
+    }
+    & h1:where(:not(pre *, svg *)) {
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
     & :is(strong, b):where(:not(pre *, svg *)) {
       color: #f5a742;
@@ -28,16 +33,34 @@
     }
     & blockquote {
       color: #e5c07b;
-      border-color: #e5c07b;
+      font-style: italic;
+      border-color: #eee;
+      border-width: 0 0 0 1px;
     }
-    & ul > li::marker {
+    & ul.list-disc {
+      list-style-type: "- ";
+    }
+    & li::marker {
       color: #fab283;
     }
-    & ol > li::marker {
-      color: #56b6c2;
-    }
     & hr {
-      border-color: #808080;
+      border-color: #eee;
+    }
+    & div:has(> table) {
+      border: 0;
+    }
+    & :is(th, td) {
+      border-color: #484848;
+    }
+    & th {
+      color: #9d7cd8;
+      font-weight: 700;
+      background: none;
+    }
+    & code:where(:not(pre *)) {
+      padding: 0;
+      border: 0;
+      background: none;
     }
     & a {
       color: #56b6c2;
@@ -58,6 +81,137 @@
     }
   }
 
+  /* A terminal has no rounded corners. Every radius in chat derives from this one. */
+  .native-chat-appearance > * {
+    --radius: 0px;
+    --text-chat-code: var(--text-sm);
+    --indent: calc(var(--text-sm) * 1.2 + 3px);
+  }
+
+  /* The prompt is a flat panel with the agent's line on its left, as wide as the message box. Replies
+     are indented so that their text starts where the prompt's does. 1.2 is two monospace cells. */
+  [data-native-chat-transcript-column][data-native-chat-transcript-column] {
+    padding-left: var(--indent);
+  }
+  [data-native-chat-user-bubble][data-native-chat-user-bubble] {
+    width: 100%;
+    max-width: none;
+    padding: 1lh calc(var(--text-sm) * 1.2);
+    border: 0 solid #3c70b8;
+    border-left-width: 3px;
+    background: #1e1e1e;
+  }
+  [data-native-chat-transcript-column] [data-native-chat-user-bubble][data-native-chat-user-bubble] {
+    width: calc(100% + var(--indent) + 5px);
+    margin: 0 -5px 0 calc(var(--indent) * -1);
+  }
+  .native-chat-composer-card.native-chat-composer-card {
+    border: 0 solid #3c70b8;
+    border-left-width: 3px;
+    background: #1e1e1e;
+    box-shadow: none;
+  }
+
+  /* Code in a reply sits on the canvas with no panel or language name; its buttons show on hover. */
+  [data-native-chat-code-block][data-native-chat-code-block] {
+    border: 0;
+    background: none;
+    & > div:has(> [data-code-language]) {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 1;
+      height: auto;
+      padding: 0;
+      background: #0a0a0a;
+    }
+    & [data-code-language] {
+      display: none;
+    }
+    & > pre {
+      margin: 0;
+      padding: 0;
+      color: #eee;
+      line-height: inherit;
+    }
+  }
+  @media (hover: hover) {
+    [data-native-chat-code-block]:not(:hover, :focus-within) > div:has(> [data-code-language]) {
+      opacity: 0;
+    }
+  }
+
+  /* Commands, output and diffs are panels. A command starts with $ and its output is dim. */
+  [data-native-chat-tool-run-members][data-native-chat-tool-run-members] {
+    border-color: transparent;
+  }
+  [data-native-chat-code-content][data-native-chat-code-content]:where(:not([data-native-chat-code-block] *)) {
+    padding: 1lh calc(var(--text-sm) * 1.2);
+    border: 0;
+    background: #141414;
+  }
+  .ml-5 > pre[data-native-chat-code-content] {
+    &::before {
+      content: "$ ";
+    }
+    &:has(+ div) {
+      margin-bottom: 0;
+    }
+    & + div {
+      margin-top: 0;
+    }
+    & + div > pre.text-chat-foreground[data-native-chat-code-content] {
+      padding-top: 0;
+      color: #808080;
+    }
+  }
+  /* The diff paints in its own shadow tree and takes these from inline styles. */
+  diffs-container {
+    --diffs-fg-number-override: #8f8f8f !important;
+    --diffs-fg-number-addition-override: #8f8f8f !important;
+    --diffs-fg-number-deletion-override: #8f8f8f !important;
+    --diffs-addition-color-override: #b8db87 !important;
+    --diffs-deletion-color-override: #e26a75 !important;
+    --diffs-bg-addition-emphasis-override: transparent !important;
+    --diffs-bg-deletion-emphasis-override: transparent !important;
+  }
+
+  /* Dividers with a label, such as the one a compaction leaves, run the full width. */
+  [data-native-chat-transcript-column] [role="separator"] > .h-px:not([class*="unread"]) {
+    flex: 1;
+    background: #808080;
+  }
+
+  /* Orca writes the colors of VS Code's Dark+ theme on each piece of code. */
+  [data-native-chat-code-content] {
+    & [style*="197, 134, 192"], & [style*="86, 156, 214"] {
+      color: #9d7cd8 !important;
+      font-style: italic;
+    }
+    & [style*="220, 220, 170"] {
+      color: #fab283 !important;
+    }
+    & [style*="156, 220, 254"], & [style*="79, 193, 255"] {
+      color: #e06c75 !important;
+    }
+    & [style*="206, 145, 120"], & [style*="209, 105, 105"] {
+      color: #7fd88f !important;
+    }
+    & [style*="181, 206, 168"] {
+      color: #f5a742 !important;
+    }
+    & [style*="78, 201, 176"], & [style*="215, 186, 125"] {
+      color: #e5c07b !important;
+    }
+    & [style*="128, 128, 128"] {
+      color: #56b6c2 !important;
+    }
+    & [style*="106, 153, 85"] {
+      color: #808080 !important;
+      font-style: italic;
+    }
+  }
+
   /* The message box draws Markdown as you type. */
   :is(.nc-md-h1, .nc-md-h2, .nc-md-h3, .nc-md-code, .nc-md-code-line):not(.nc-md-hidden) {
     font-size: inherit;
@@ -69,13 +223,13 @@
     color: #e5c07b;
   }
   .nc-md-quote.nc-md-quote {
-    border-color: #e5c07b;
+    border-color: #eee;
   }
   .nc-md-bullet.nc-md-bullet:not(.nc-md-revealed)::after {
     color: #fab283;
   }
   .nc-md-rule.nc-md-rule:not(.nc-md-revealed)::after {
-    border-color: #808080;
+    border-color: #eee;
   }
 }
 

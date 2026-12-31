@@ -1,27 +1,32 @@
 # OpenCode theme for Orca
 
-An unofficial plugin that gives [Orca](https://github.com/stablyai/orca) the look of [OpenCode](https://github.com/anomalyco/opencode)'s default dark theme: the app, the terminal, the code editor and the Markdown in agent chats. Chat text also gets one size throughout, as in a terminal.
+An unofficial plugin that gives [Orca](https://github.com/stablyai/orca) the look of [OpenCode](https://github.com/anomalyco/opencode)'s **opencode-classic** dark theme. The app, the terminal and the code editor get its colors. Agent chats are laid out like OpenCode's console too: flat prompts with a line on the left, square panels for commands and diffs, and one text size throughout.
 
-![An agent reply in Orca with OpenCode's colors](screenshots/chat-sample.png)
+![A prompt, a diff, a command and a reply in Orca, in OpenCode's style](screenshots/chat-sample.png)
 
-Tested with Orca 1.4.321 on Windows 10. The chat colors work only on Windows.
+Tested with Orca 1.4.326 on Windows 10. The chat look works only on Windows.
 
 > [!WARNING]
-> Orca has no theme setting for most chat Markdown, so the plugin edits two of Orca's own page files and runs with your full user rights. It keeps the originals and can put them back. See [Access](#access) and [If Orca does not open](#if-orca-does-not-open).
+> Orca has no theme setting for most of this, so the plugin edits two of Orca's own page files and runs with your full user rights. It keeps the originals and can put them back. See [Access](#access) and [If Orca does not open](#if-orca-does-not-open).
 
-## Colors
+## Look
 
-| Chat element | Color |
+| Chat element | Style |
 | --- | --- |
-| Headings | `#9d7cd8` |
+| Your prompt | Full width on `#1e1e1e`, the shade OpenCode uses under the pointer; `#3c70b8` line on the left |
+| Message box | `#1e1e1e`, the same line |
+| Headings, table headers | `#9d7cd8`, bold; first-level headings are underlined |
 | Bold | `#f5a742` |
-| Italic, quotes | `#e5c07b` |
-| Inline code | `#7fd88f` |
-| Links, list numbers | `#56b6c2` |
-| List bullets | `#fab283` |
-| Rules | `#808080` |
+| Italic, quotes | `#e5c07b`, italic |
+| Inline code | `#7fd88f`, no background |
+| Links | `#56b6c2` |
+| List dashes and numbers | `#fab283` |
+| Dividers | `#eeeeee`; those with a label are `#808080` and full width |
+| Code blocks | OpenCode's syntax colors, no panel; the buttons show on hover |
+| Commands | `$` before the command, output in `#808080` |
+| Diffs | OpenCode's line, number and sign colors |
 
-The app background is `#0a0a0a`, panels are `#141414`, text is `#eeeeee` and the accent is `#fab283`. Headings, inline code, tables and code blocks use the chat's text size from Orca's settings.
+The app background is `#0a0a0a`, panels are `#141414`, text is `#eeeeee` and the accent is `#fab283`. Headings, code, tables, commands and diffs use the chat's text size from Orca's settings.
 
 ## Install
 
@@ -66,7 +71,7 @@ There is an automatic safeguard too. If a window with the edited page stays blan
 
 The app and terminal colors are ordinary Orca themes. For the rest, a small background worker adds one marked `<style>` block to `index.html` and `web-index.html`, the two Orca pages that show chat.
 
-**The page must keep its size.** Orca's archive, `app.asar`, records the size of each page, and Electron serves only that many bytes. A longer page loses its end, including the element the app is drawn in, and the window stays black. The plugin therefore makes room for its block by leaving out some `modulepreload` hints, 21 of 89 in `index.html`. They only tell the browser what to fetch early. In our measurements the window was ready about 10–15 ms later.
+**The page must keep its size.** Orca's archive, `app.asar`, records the size of each page, and Electron serves only that many bytes. A longer page loses its end, including the element the app is drawn in, and the window stays black. The plugin therefore makes room for its block by leaving out some `modulepreload` hints: 54 of 107 in `index.html`, 55 of 66 in `web-index.html`. They only tell the browser what to fetch early. Over seven starts each way, the time to the first paint did not change measurably.
 
 **Before it writes**, the worker checks that:
 
@@ -90,8 +95,12 @@ It makes no network requests.
 
 ## Known limits
 
-- Chat code blocks keep Orca's own syntax colors. OpenCode's syntax colors apply in Orca's code editor.
-- Orca's separate chat code size has no effect on messages while the theme is active.
+- Code inside diffs keeps Orca's own syntax colors, because the diff is drawn where page styles cannot reach. OpenCode's side-by-side diff is not reproduced either.
+- Syntax colors in chat are translated from Orca's, which tell fewer things apart. For example, `true` is purple rather than red, and operators are white rather than cyan.
+- Orca's icons, spacing between lines and wording of tool rows stay.
+- The line beside prompts is always the color of OpenCode's Build agent.
+- `web-index.html` has room for only about 1,000 more bytes of styles. If a new Orca version has far fewer hints, the plugin shows **OpenCode colors off**.
+- Orca's separate chat code size has no effect while the theme is active.
 - Bare URLs in chat have the same color as named links.
 - Secondary text is `#8f8f8f` instead of OpenCode's `#808080`, which is hard to read on Orca's panels.
 - If you close Orca within a second or two of a reload, the next start needs one more `Ctrl+Shift+R`.
@@ -110,7 +119,7 @@ orca plugin test plugin
 To change a color:
 
 1. Edit the right file:
-   - `plugin/styles/opencode-chat.css` for chat Markdown;
+   - `plugin/styles/opencode-chat.css` for everything in chat;
    - `plugin/themes/opencode.json` for the app, the code editor, and bold and inline code in chat;
    - `plugin/terminal-themes/opencode.json` for the terminal.
 2. Run the two commands above.
