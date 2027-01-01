@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenCode colors</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 12px; background: var(--orca-background); color: var(--orca-foreground); font: 13px/1.4 var(--orca-font-sans); }
+      h2 { margin: 16px 0 4px; color: var(--orca-muted-foreground); font-size: 12px; font-weight: 600; }
+      button, input { color: inherit; font: inherit; }
+      button { border: 1px solid var(--orca-border); border-radius: 4px; background: var(--orca-secondary); padding: 4px 10px; cursor: pointer; }
+      button:hover { background: var(--orca-accent); }
+      button:disabled { opacity: 0.5; cursor: default; }
+      :focus-visible { outline: 2px solid var(--orca-ring); outline-offset: 1px; }
+      .top { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+      .top label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+      .top input { margin: 0; accent-color: var(--orca-primary); }
+      .row { display: flex; align-items: center; }
+      .open { display: flex; flex: 1; gap: 8px; align-items: center; min-width: 0; padding: 5px 4px; border: 0; background: none; text-align: left; }
+      .swatch { flex: none; width: 22px; height: 22px; border: 1px solid var(--orca-input); border-radius: 4px; }
+      .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .value { color: var(--orca-muted-foreground); font: 12px var(--orca-font-mono); }
+      .reset { width: 26px; padding: 3px 0; border: 0; background: none; }
+      .reset[hidden] { display: block; visibility: hidden; }
+      .picker { margin: 4px 4px 10px; }
+      .field { position: relative; height: 140px; border-radius: 4px; touch-action: none; cursor: crosshair; }
+      .dot { position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+      .hue { display: block; width: 100%; height: 14px; margin: 10px 0; border-radius: 7px; appearance: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; }
+      .hue::-webkit-slider-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; appearance: none; box-shadow: 0 0 0 1px #000; }
+      .hex { width: 100%; padding: 4px 8px; border: 1px solid var(--orca-input); border-radius: 4px; background: var(--orca-background); font-family: var(--orca-font-mono); }
+      .hex[aria-invalid='true'] { border-color: var(--orca-destructive); }
+      #note { margin: 10px 0 0; }
+      #note:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <label><input type="checkbox" id="follow" /> Move panels with the background</label>
+      <button id="reset-all">Reset all</button>
+    </div>
+    <p id="note" role="status"></p>
+    <main id="list"></main>
+    <script type="module" src="./colors.js"></script>
+  </body>
+</html>

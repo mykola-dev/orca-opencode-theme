@@ -2,23 +2,24 @@
 
 /* Orca lifts the chat canvas 5% and dims body text to 88%. OpenCode does neither. The text rule
    matches Orca's default chat contrast only, so a contrast the person chose still wins. */
-:root.dark[data-plugin-app-theme][style*="--chat-bold-foreground: #f5a742"][style*="--chat-inline-code-foreground: #7fd88f"] {
+:root.dark[data-plugin-app-theme][style*="--tab-active-indicator: #0c0de0"] {
   --chat-canvas-mix: 0%;
 }
-:root.dark[data-plugin-app-theme][style*="--chat-bold-foreground: #f5a742"][style*="--chat-inline-code-foreground: #7fd88f"]
+:root.dark[data-plugin-app-theme][style*="--tab-active-indicator: #0c0de0"]
   .native-chat-appearance[style*="--chat-foreground-mix: 88%"] {
   --chat-foreground-mix: 100% !important;
   --chat-strong-mix: 100% !important;
 }
 
-/* True only while this theme paints the chat: another theme, light mode, or a chat set to match
-   the terminal changes these two tokens. The doubled class outranks Orca's own rules, whose
-   stylesheets load after this one; :where() adds no weight and leaves out faint rows, code blocks
-   and diagrams. */
-@container style(--chat-bold-foreground: #f5a742) and style(--chat-inline-code-foreground: #7fd88f) {
+/* True only while this theme paints the chat. --tab-active-indicator is a token Orca accepts and
+   ignores: the theme carries this mark in it, whatever colors the person picks. A chat set to match
+   the terminal resets the second token. Colors come from theme tokens, so they change without a
+   reload. The doubled class outranks Orca's own rules, whose stylesheets load after this one;
+   :where() adds no weight and leaves out faint rows, code blocks and diagrams. */
+@container style(--tab-active-indicator: #0c0de0) and style(--chat-inline-code-border: transparent) {
   .native-chat-markdown.native-chat-markdown:where(:not([data-native-chat-message-tone="faint"] *)) {
     & :is(h1, h2, h3, h4, h5, h6, [role="heading"]):where(:not(pre *, svg *)) {
-      color: #9d7cd8;
+      color: var(--chart-3);
       font-weight: 700;
     }
     & h1:where(:not(pre *, svg *)) {
@@ -26,34 +27,34 @@
       text-underline-offset: 3px;
     }
     & :is(strong, b):where(:not(pre *, svg *)) {
-      color: #f5a742;
+      color: var(--chat-bold-foreground);
     }
     & :is(em, i):where(:not(pre *, svg *, .katex *)) {
-      color: #e5c07b;
+      color: var(--chart-4);
     }
     & blockquote {
-      color: #e5c07b;
+      color: var(--chart-4);
       font-style: italic;
-      border-color: #eee;
+      border-color: var(--foreground);
       border-width: 0 0 0 1px;
     }
     & ul.list-disc {
       list-style-type: "- ";
     }
     & li::marker {
-      color: #fab283;
+      color: var(--primary);
     }
     & hr {
-      border-color: #eee;
+      border-color: var(--foreground);
     }
     & div:has(> table) {
       border: 0;
     }
     & :is(th, td) {
-      border-color: #484848;
+      border-color: var(--input);
     }
     & th {
-      color: #9d7cd8;
+      color: var(--chart-3);
       font-weight: 700;
       background: none;
     }
@@ -63,7 +64,7 @@
       background: none;
     }
     & a {
-      color: #56b6c2;
+      color: var(--chart-5);
     }
     & a :is(code, strong, b, em, i, del, span) {
       color: inherit;
@@ -97,18 +98,18 @@
     width: 100%;
     max-width: none;
     padding: 1lh calc(var(--text-sm) * 1.2);
-    border: 0 solid #3c70b8;
+    border: 0 solid var(--chart-2);
     border-left-width: 3px;
-    background: #1e1e1e;
+    background: var(--secondary);
   }
   [data-native-chat-transcript-column] [data-native-chat-user-bubble][data-native-chat-user-bubble] {
     width: calc(100% + var(--indent) + 5px);
     margin: 0 -5px 0 calc(var(--indent) * -1);
   }
   .native-chat-composer-card.native-chat-composer-card {
-    border: 0 solid #3c70b8;
+    border: 0 solid var(--chart-2);
     border-left-width: 3px;
-    background: #1e1e1e;
+    background: var(--secondary);
     box-shadow: none;
   }
 
@@ -123,7 +124,7 @@
       z-index: 1;
       height: auto;
       padding: 0;
-      background: #0a0a0a;
+      background: var(--background);
     }
     & [data-code-language] {
       display: none;
@@ -131,7 +132,7 @@
     & > pre {
       margin: 0;
       padding: 0;
-      color: #eee;
+      color: var(--foreground);
       line-height: inherit;
     }
   }
@@ -148,7 +149,7 @@
   [data-native-chat-code-content][data-native-chat-code-content]:where(:not([data-native-chat-code-block] *)) {
     padding: 1lh calc(var(--text-sm) * 1.2);
     border: 0;
-    background: #141414;
+    background: var(--card);
   }
   .ml-5 > pre[data-native-chat-code-content] {
     &::before {
@@ -162,16 +163,16 @@
     }
     & + div > pre.text-chat-foreground[data-native-chat-code-content] {
       padding-top: 0;
-      color: #808080;
+      color: var(--git-decoration-ignored);
     }
   }
   /* The diff paints in its own shadow tree and takes these from inline styles. */
   diffs-container {
-    --diffs-fg-number-override: #8f8f8f !important;
-    --diffs-fg-number-addition-override: #8f8f8f !important;
-    --diffs-fg-number-deletion-override: #8f8f8f !important;
+    --diffs-fg-number-override: var(--muted-foreground) !important;
+    --diffs-fg-number-addition-override: var(--muted-foreground) !important;
+    --diffs-fg-number-deletion-override: var(--muted-foreground) !important;
     --diffs-addition-color-override: #b8db87 !important;
-    --diffs-deletion-color-override: #e26a75 !important;
+    --diffs-deletion-color-override: var(--diff-removed) !important;
     --diffs-bg-addition-emphasis-override: transparent !important;
     --diffs-bg-deletion-emphasis-override: transparent !important;
   }
@@ -179,35 +180,35 @@
   /* Dividers with a label, such as the one a compaction leaves, run the full width. */
   [data-native-chat-transcript-column] [role="separator"] > .h-px:not([class*="unread"]) {
     flex: 1;
-    background: #808080;
+    background: var(--git-decoration-ignored);
   }
 
   /* Orca writes the colors of VS Code's Dark+ theme on each piece of code. */
   [data-native-chat-code-content] {
     & [style*="197, 134, 192"], & [style*="86, 156, 214"] {
-      color: #9d7cd8 !important;
+      color: var(--chart-3) !important;
       font-style: italic;
     }
     & [style*="220, 220, 170"] {
-      color: #fab283 !important;
+      color: var(--primary) !important;
     }
     & [style*="156, 220, 254"], & [style*="79, 193, 255"] {
-      color: #e06c75 !important;
+      color: var(--git-decoration-deleted) !important;
     }
     & [style*="206, 145, 120"], & [style*="209, 105, 105"] {
-      color: #7fd88f !important;
+      color: var(--git-decoration-added) !important;
     }
     & [style*="181, 206, 168"] {
-      color: #f5a742 !important;
+      color: var(--chat-bold-foreground) !important;
     }
     & [style*="78, 201, 176"], & [style*="215, 186, 125"] {
-      color: #e5c07b !important;
+      color: var(--chart-4) !important;
     }
     & [style*="128, 128, 128"] {
-      color: #56b6c2 !important;
+      color: var(--chart-5) !important;
     }
     & [style*="106, 153, 85"] {
-      color: #808080 !important;
+      color: var(--git-decoration-ignored) !important;
       font-style: italic;
     }
   }
@@ -217,19 +218,19 @@
     font-size: inherit;
   }
   .nc-md-h1.nc-md-h1, .nc-md-h2.nc-md-h2, .nc-md-h3.nc-md-h3 {
-    color: #9d7cd8;
+    color: var(--chart-3);
   }
   .nc-md-em.nc-md-em, .nc-md-quote.nc-md-quote {
-    color: #e5c07b;
+    color: var(--chart-4);
   }
   .nc-md-quote.nc-md-quote {
-    border-color: #eee;
+    border-color: var(--foreground);
   }
   .nc-md-bullet.nc-md-bullet:not(.nc-md-revealed)::after {
-    color: #fab283;
+    color: var(--primary);
   }
   .nc-md-rule.nc-md-rule:not(.nc-md-revealed)::after {
-    border-color: #eee;
+    border-color: var(--foreground);
   }
 }
 

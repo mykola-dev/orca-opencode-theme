@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createBootLog, judgeBoot, launchTime, windowClosed } from './boot-log.mjs'
 import { applyToPages, findInstall, pause, readPause, readState, removeFromPages, unpause, writeState } from './guard.mjs'
+import { serveColors } from './colors.mjs'
 import { buildBlock } from './patch.mjs'
 
 const RELOAD = 'Press Ctrl+Shift+R (Force Reload)'
@@ -255,6 +256,7 @@ export default function activate(orca, options = {}) {
     await orca.settings.set('chatColors', true)
     await run(() => sync({ resume: true }))
   })
+  serveColors(orca)
   orca.settings.onDidChange(() => void run(sync))
   // Not awaited: Orca should see the worker ready before it waits on a busy file.
   void run(begin)

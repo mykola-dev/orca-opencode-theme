@@ -3,10 +3,10 @@
   "execution": "trusted-worker",
   "id": "opencode-theme",
   "name": "OpenCode Theme",
-  "version": "2.2.0",
-  "description": "OpenCode's default dark theme for Orca: app, terminal, code and the look of agent chats. Adds one marked style block to Orca's own page files, puts it back after an Orca update and can undo it.",
+  "version": "2.3.0",
+  "description": "OpenCode's default dark theme for Orca: app, terminal, code and the look of agent chats, with a panel to change its colors. Adds one marked style block to Orca's own page files, puts it back after an Orca update and can undo it.",
   "license": "MIT",
-  "engines": { "orca": ">=1.4.248" },
+  "engines": { "orca": ">=1.4.251" },
   "pluginApi": 1,
   "main": "src/main.mjs",
   "contributes": {
@@ -14,6 +14,7 @@
     "terminalThemes": [
       { "id": "opencode", "title": "OpenCode", "path": "terminal-themes/opencode.json" }
     ],
+    "panels": [{ "id": "colors", "title": "OpenCode colors", "icon": "settings", "entry": "panel/colors.html" }],
     "settings": [
       {
         "key": "chatColors",
@@ -39,5 +40,5 @@
       }
     ]
   },
-  "capabilities": [{ "kind": "settings:own" }]
+  "capabilities": [{ "kind": "settings:own" }, { "kind": "storage:own" }, { "kind": "appearance:write" }]
 }
